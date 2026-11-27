@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ergo Prediction Market — Pari-Mutuel &amp; Anti-Herding Commit-Reveal Lab</title>
+  <style>
+    :root {
+      --bg: #070b14; --panel: #0f172a; --panel2: #151f38; --border: #253459;
+      --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --ok: #22c55e; --bad: #ef4444; --warn: #f59e0b;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: radial-gradient(circle at top center, #0e2c45 0%, var(--bg) 52%); color: var(--text); line-height: 1.55; }
+    header { padding: 34px 24px 24px; border-bottom: 1px solid var(--border); background: rgba(7,11,20,0.9); }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .badge { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(56,189,248,0.15); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.4); }
+    .badge.green { background: rgba(34,197,94,0.16); color: #86efac; border-color: rgba(34,197,94,0.45); }
+    h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); margin: 0; max-width: 820px; font-size: 15px; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 20px; }
+    .metric { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; }
+    .metric .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .metric .v { font-size: 21px; font-weight: 800; color: #fff; margin-top: 2px; }
+    .metric .s { font-size: 12px; color: #86efac; }
+    main { max-width: 1120px; margin: 24px auto 52px; padding: 0 24px; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
+    .panel { background: var(--panel2); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 18px; }
+    h2 { margin: 0 0 8px; font-size: 20px; }
+    p.desc { margin: 0 0 14px; color: var(--muted); font-size: 13.5px; }
+    .bar { height: 22px; border-radius: 999px; overflow: hidden; display: flex; background: #0a1020; border: 1px solid #24355a; margin: 12px 0; }
+    .bar-yes { background: linear-gradient(90deg, #16a34a, #22c55e); transition: width 0.25s; }
+    .bar-no { background: linear-gradient(90deg, #dc2626, #ef4444); transition: width 0.25s; }
+    label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-top: 10px; margin-bottom: 4px; text-transform: uppercase; }
+    input, select { width: 100%; background: #0a1020; border: 1px solid #293c66; border-radius: 8px; padding: 8px 10px; color: #fff; font-size: 13.5px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .btn { border: none; border-radius: 8px; padding: 9px 14px; font-weight: 800; font-size: 13px; cursor: pointer; background: var(--accent); color: #051324; }
+    .btn.ok { background: var(--ok); color: #03210e; }
+    .btn.bad { background: var(--bad); color: #fff; }
+    .btn.warn { background: var(--warn); color: #1f1302; }
+    .btn.sec { background: #1e2d4f; color: #e2e8f0; }
+    .console { background: #060a13; border: 1px solid #1e2d4f; border-radius: 12px; padding: 13px; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; max-height: 270px; overflow-y: auto; margin-top: 12px; }
+    .okt { color: #86efac; } .badt { color: #fca5a5; } .infot { color: #7dd3fc; } .warnt { color: #fde68a; }
+    footer { text-align: center; color: var(--muted); font-size: 12.5px; padding: 20px; border-top: 1px solid var(--border); }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="badges">
+      <span class="badge">Ergo Sigma v6 (treeVersion = 3)</span>
+      <span class="badge green">2 / 2 Byte-for-Byte Verified on ergo-6.0.3.jar</span>
+      <span class="badge">Zero Admin Keys · 0-Sig Oracle Resolution · MIT</span>
+    </div>
+    <h1>Ergo Prediction Market — Pari-Mutuel &amp; Anti-Herding Blind Pools</h1>
+    <p class="sub">
+      Simulate tokenized YES/NO pari-mutuel pools resolved permissionlessly via <code>CONTEXT.dataInputs(0)</code> and blind commit-reveal pools (<code>AvlTree 0x07</code>) where unrevealed free-option cheaters forfeit their stake directly to honest winners.
+    </p>
+    <div class="metrics">
+      <div class="metric"><div class="k">BinaryPredictionMarket</div><div class="v">1,198 B · 0.03%</div><div class="s">0-sig dataInputs(0) oracle resolve</div></div>
+      <div class="metric"><div class="k">Share Buy / Claim</div><div class="v">247–322 cost</div><div class="s">Exact BigInt solvency · INVALID refund</div></div>
+      <div class="metric"><div class="k">SealedParimutuelBet</div><div class="v">1,252 B · 0.03%</div><div class="s">AvlTree 0x07 commit -> reveal -> claim</div></div>
+      <div class="metric"><div class="k">Anti-Free-Option Forfeit</div><div class="v">450 cost (0.05%)</div><div class="s">Unrevealed whales boost honest winners</div></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="grid2">
+    <section class="panel">
+      <h2>1. Tokenized Binary Pari-Mutuel Market</h2>
+      <p class="desc">Event: <b>"Will Ergo hash-rate exceed 100 TH/s before block 2,701,000?"</b> — 1 share = 1 ERG. Buy YES or NO shares, then resolve via authenticated <code>dataInputs(0)</code> oracle!</p>
+      <div id="mStats" style="font-family:var(--mono);font-size:12.5px;background:#0a1020;border:1px solid #1e2d4f;border-radius:10px;padding:10px;"></div>
+      <div class="bar"><div class="bar-yes" id="yesBar" style="width:40%"></div><div class="bar-no" id="noBar" style="width:60%"></div></div>
+      <label>Shares to Buy (1 ERG each)</label>
+      <input id="buyQty" type="number" value="4" min="1" max="1000" />
+      <div class="row">
+        <button class="btn ok" onclick="buy(1)">Buy YES Shares</button>
+        <button class="btn bad" onclick="buy(2)">Buy NO Shares</button>
+        <button class="btn" onclick="resolveM(1)">Oracle: YES Wins</button>
+        <button class="btn warn" onclick="resolveM(2)">Oracle: NO Wins</button>
+        <button class="btn sec" onclick="resolveM(3)">Oracle: INVALID (Refund)</button>
+        <button class="btn sec" onclick="resetM()">Reset</button>
+      </div>
+      <div class="console" id="mLog"></div>
+    </section>
+
+    <section class="panel">
+      <h2>2. Anti-Herding Commit-Reveal Forfeit Simulator</h2>
+      <p class="desc">Bettors submit <code>blake2b256(side || salt || payHash)</code> while odds stay hidden. Watch what happens when a Whale commits 15 ERG and refuses to reveal after seeing the news!</p>
+      <label>Honest Bettor (Alice) Stake on YES (ERG)</label>
+      <input id="aliceStake" type="number" value="5" min="1" max="1000" />
+      <label>Whale Sealed Stake on NO (ERG)</label>
+      <input id="whaleStake" type="number" value="15" min="1" max="1000" />
+      <label>Does Whale Reveal Before revealEndHeight?</label>
+      <select id="whaleReveals">
+        <option value="no" selected>NO — Whale tries free-option withholding (Forfeits!)</option>
+        <option value="yes">YES — Whale reveals honestly before deadline</option>
+      </select>
+      <label>Oracle Final Outcome</label>
+      <select id="blindOutcome">
+        <option value="1" selected>YES Wins (outcome = 1)</option>
+        <option value="2">NO Wins (outcome = 2)</option>
+      </select>
+      <div class="row">
+        <button class="btn" onclick="runBlindSim()">Run Full AvlTree 0x07 Lifecycle</button>
+      </div>
+      <div class="console" id="bLog"></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  Open-Source Reference Lab · <a href="https://github.com/a-shannon/ergo-prediction-market">github.com/a-shannon/ergo-prediction-market</a> · <a href="https://a-shannon.github.io/">All Ergo Sigma v6 Labs</a> · MIT License
+</footer>
+
+<script>
+let yesSold = 4, noSold = 6, outcome = 0;
+function log(id, txt, cls='infot') {
+  const d = document.createElement('div'); d.className = cls; d.textContent = txt;
+  document.getElementById(id).prepend(d);
+}
+function renderM() {
+  const tot = yesSold + noSold;
+  const yp = tot ? (yesSold / tot * 100) : 50;
+  document.getElementById('yesBar').style.width = yp.toFixed(1) + '%';
+  document.getElementById('noBar').style.width = (100 - yp).toFixed(1) + '%';
+  const yMult = yesSold ? (tot / yesSold).toFixed(2) + 'x' : '—';
+  const nMult = noSold ? (tot / noSold).toFixed(2) + 'x' : '—';
+  const st = ['OPEN', 'YES WINS', 'NO WINS', 'INVALID (1:1 REFUND)'][outcome];
+  document.getElementById('mStats').innerHTML =
+    `State: <b>${st}</b> · Pool Pot: <b>${tot} ERG</b><br>` +
+    `YES: <b>${yesSold} shares</b> (Implied ${yp.toFixed(1)}% · Payout <b>${yMult}</b>) | NO: <b>${noSold} shares</b> (Implied ${(100-yp).toFixed(1)}% · Payout <b>${nMult}</b>)`;
+}
+function buy(side) {
+  if (outcome !== 0) { log('mLog', '[REJECTED] Market already resolved (outcome != 0).', 'badt'); return; }
+  const q = Math.max(1, Number(document.getElementById('buyQty').value || 1));
+  if (side === 1) yesSold += q; else noSold += q;
+  log('mLog', `[mode=${side-1}L] Bought ${q} ${side===1?'YES':'NO'} shares (+${q} ERG). BlockCost ≈ 247 (0.02%).`, 'okt');
+  renderM();
+}
+function resolveM(res) {
+  if (outcome !== 0) { log('mLog', '[REJECTED] Already resolved.', 'badt'); return; }
+  outcome = res;
+  const tot = yesSold + noSold;
+  if (res === 3) {
+    log('mLog', `[mode=2L · 0-Sig Oracle] Outcome = INVALID -> All YES & NO shares refund 1.00 ERG each! BlockCost = 316 (0.03%).`, 'warnt');
+  } else {
+    const winShares = res === 1 ? yesSold : noSold;
+    const perShare = winShares > 0 ? (tot / winShares).toFixed(4) : '1.0000 (0-winner refund)';
+    log('mLog', `[mode=2L · 0-Sig dataInputs(0)] Oracle confirmed ${res===1?'YES':'NO'} WINS! Each winning share redeems for ${perShare} ERG (BlockCost = 316 / 322).`, 'okt');
+  }
+  renderM();
+}
+function resetM() { yesSold = 4; noSold = 6; outcome = 0; document.getElementById('mLog').innerHTML = ''; renderM(); }
+
+async function shaHex(s) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2,'0')).join('').slice(0, 24);
+}
+async function runBlindSim() {
+  const a = Math.max(1, Number(document.getElementById('aliceStake').value || 5));
+  const w = Math.max(1, Number(document.getElementById('whaleStake').value || 15));
+  const wRev = document.getElementById('whaleReveals').value === 'yes';
+  const out = Number(document.getElementById('blindOutcome').value);
+  const tot = a + w;
+  const hA = await shaHex('YES:' + a + ':alice');
+  const hW = await shaHex('NO:' + w + ':whale');
+  document.getElementById('bLog').innerHTML = '';
+  log('bLog', `[Step 1 · Commit (0.03%)] Alice inserts ${hA}… -> 0x00 || ${a} ERG; Whale inserts ${hW}… -> 0x00 || ${w} ERG. Total Pool = ${tot} ERG (sides HIDDEN!).`, 'infot');
+  log('bLog', `[Step 2 · Reveal (0.04%)] Alice updates AVL+ entry to 0x01 (YES, ${a} ERG). Whale: ${wRev ? 'reveals 0x02 (NO, ' + w + ' ERG)' : 'WITHHOLDS REVEAL — stays 0x00 SEALED!'}`, wRev ? 'okt' : 'warnt');
+  if (out === 1) {
+    const payA = tot;
+    log('bLog', `[Step 3 · Oracle = YES & Claim (0.05%)] revYes = ${a} ERG. Alice claims ${payA.toFixed(2)} ERG (${(payA/a).toFixed(2)}x)!${!wRev ? ' Whale\'s unrevealed ' + w + ' ERG forfeited straight to Alice!' : ''}`, 'okt');
+  } else {
+    if (wRev) {
+      log('bLog', `[Step 3 · Oracle = NO & Claim (0.05%)] Whale revealed honestly -> Whale claims full ${tot.toFixed(2)} ERG (${(tot/w).toFixed(2)}x).`, 'okt');
+    } else {
+      log('bLog', `[Step 3 · Oracle = NO] Whale NEVER REVEALED (revNo = 0)! Contract REJECTS Whale's unrevealed 0x00 claim & triggers safe 1:1 refund of ${a} ERG to honest Alice!`, 'badt');
+    }
+  }
+}
+renderM();
+runBlindSim();
+</script>
+</body>
+</html>
