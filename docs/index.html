@@ -51,7 +51,7 @@
   <div class="wrap">
     <div class="badges">
       <span class="badge">Ergo Sigma v6 (treeVersion = 3)</span>
-      <span class="badge green">2 / 2 Byte-for-Byte Verified on ergo-6.0.3.jar</span>
+      <span class="badge green">2 / 2 Hardened on sigma-state 6.0.3 (0 AST Errors)</span>
       <span class="badge">Zero Admin Keys · 0-Sig Oracle Resolution · MIT</span>
     </div>
     <h1>Ergo Prediction Market — Pari-Mutuel &amp; Anti-Herding Blind Pools</h1>
@@ -59,10 +59,10 @@
       Simulate tokenized YES/NO pari-mutuel pools resolved permissionlessly via <code>CONTEXT.dataInputs(0)</code> and blind commit-reveal pools (<code>AvlTree 0x07</code>) where unrevealed free-option cheaters forfeit their stake directly to honest winners.
     </p>
     <div class="metrics">
-      <div class="metric"><div class="k">BinaryPredictionMarket</div><div class="v">1,198 B · 0.03%</div><div class="s">0-sig dataInputs(0) oracle resolve</div></div>
-      <div class="metric"><div class="k">Share Buy / Claim</div><div class="v">247–322 cost</div><div class="s">Exact BigInt solvency · INVALID refund</div></div>
-      <div class="metric"><div class="k">SealedParimutuelBet</div><div class="v">1,252 B · 0.03%</div><div class="s">AvlTree 0x07 commit -> reveal -> claim</div></div>
-      <div class="metric"><div class="k">Anti-Free-Option Forfeit</div><div class="v">450 cost (0.05%)</div><div class="s">Unrevealed whales boost honest winners</div></div>
+      <div class="metric"><div class="k">BinaryPredictionMarket</div><div class="v">1,540 B · 0.04%</div><div class="s">0-sig dataInputs(0) oracle resolve</div></div>
+      <div class="metric"><div class="k">Share Buy / Claim</div><div class="v">337–388 cost</div><div class="s">Exact BigInt solvency · INVALID refund</div></div>
+      <div class="metric"><div class="k">SealedParimutuelBet</div><div class="v">1,677 B · 0.04%</div><div class="s">AvlTree 0x07 commit -> reveal -> claim</div></div>
+      <div class="metric"><div class="k">1,000-Bet AVL Scaling</div><div class="v">609 cost (0.06%)</div><div class="s">901 B ContextExt · unrevealed forfeit</div></div>
     </div>
   </div>
 </header>
@@ -138,7 +138,7 @@ function buy(side) {
   if (outcome !== 0) { log('mLog', '[REJECTED] Market already resolved (outcome != 0).', 'badt'); return; }
   const q = Math.max(1, Number(document.getElementById('buyQty').value || 1));
   if (side === 1) yesSold += q; else noSold += q;
-  log('mLog', `[mode=${side-1}L] Bought ${q} ${side===1?'YES':'NO'} shares (+${q} ERG). BlockCost ≈ 247 (0.02%).`, 'okt');
+  log('mLog', `[mode=${side-1}L] Bought ${q} ${side===1?'YES':'NO'} shares (+${q} ERG). BlockCost ≈ 337 (0.03%).`, 'okt');
   renderM();
 }
 function resolveM(res) {
@@ -146,11 +146,11 @@ function resolveM(res) {
   outcome = res;
   const tot = yesSold + noSold;
   if (res === 3) {
-    log('mLog', `[mode=2L · 0-Sig Oracle] Outcome = INVALID -> All YES & NO shares refund 1.00 ERG each! BlockCost = 316 (0.03%).`, 'warnt');
+    log('mLog', `[mode=2L · 0-Sig Oracle] Outcome = INVALID -> All YES & NO shares refund 1.00 ERG each! BlockCost = 377 (0.04%).`, 'warnt');
   } else {
     const winShares = res === 1 ? yesSold : noSold;
     const perShare = winShares > 0 ? (tot / winShares).toFixed(4) : '1.0000 (0-winner refund)';
-    log('mLog', `[mode=2L · 0-Sig dataInputs(0)] Oracle confirmed ${res===1?'YES':'NO'} WINS! Each winning share redeems for ${perShare} ERG (BlockCost = 316 / 322).`, 'okt');
+    log('mLog', `[mode=2L · 0-Sig dataInputs(0)] Oracle confirmed ${res===1?'YES':'NO'} WINS! Each winning share redeems for ${perShare} ERG (BlockCost = 377 / 388).`, 'okt');
   }
   renderM();
 }
